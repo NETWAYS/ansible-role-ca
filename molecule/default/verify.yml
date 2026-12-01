@@ -117,13 +117,16 @@
           not in etcd_san_server_stat.stdout
         - '"127.0.0.1" not in etcd_san_server_stat.stdout'
 
-    - name: Register SAN of client and server certificate
+    # ca_san_extra is added to the etcd certificates as well
+    - name: Register SAN of client, server and etcd certificates
       command: >
         openssl x509 -noout -ext subjectAltName
         -in {{ ca_client_ca_dir }}/{{ inventory_hostname }}{{ item }}.crt
       loop:
         - ""
         - "-server"
+        - "-etcd"
+        - "-etcd-server"
       register: san_stat
       changed_when: false
 
@@ -145,5 +148,5 @@
           contains names of ca_san_extra
       loop: "{{ san_stat.results }}"
       when:
-        - ca_san_extra is not defined
+        - ca_san_extra | default([]) | length == 0
         - "'192.0.2.10' in item.stdout or 'lb.example.com' in item.stdout"
